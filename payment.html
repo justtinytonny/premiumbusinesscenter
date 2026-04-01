@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premier Business Center | Make Payment</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 0 auto;
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .payment-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header i {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .amount {
+            text-align: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+
+        .payment-details {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .detail-value {
+            font-weight: 700;
+            color: #333;
+        }
+
+        .copy-btn {
+            background: #e0e0e0;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .receipt {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .receipt h3 {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .print-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        @media print {
+            .back-btn, .submit-btn, .print-btn, .copy-btn, .form-group {
+                display: none;
+            }
+            .receipt {
+                display: block;
+            }
+            .payment-card {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="back-btn" onclick="goBack()">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </button>
+
+        <div class="payment-card">
+            <div class="header">
+                <i class="fas fa-credit-card"></i>
+                <h2>Complete Your Payment</h2>
+                <p>Registration Fee</p>
+            </div>
+
+            <div class="content">
+                <div class="amount">KES 350</div>
+
+                <div id="paymentInfo" class="payment-details">
+                    <!-- Dynamic content based on payment method -->
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-hashtag"></i> M-PESA Transaction ID / Reference</label>
+                    <input type="text" id="transactionId" placeholder="e.g., QWERTY123456" autocomplete="off">
+                </div>
+
+                <button class="submit-btn" onclick="submitPayment()">
+                    <i class="fas fa-check-circle"></i> Confirm Payment
+                </button>
+
+                <div id="receipt" class="receipt"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('premier_current_user'));
+        const paymentMethod = localStorage.getItem('premier_payment_method') || 'mpesa';
+
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        // Payment details based on method
+        const paymentDetails = {
+            mpesa: {
+                title: 'M-PESA PayBill',
+                businessNumber: '522888',
+                accountNumber: 'PBC-' + currentUser.id,
+                instructions: 'Go to M-PESA > Lipa na M-PESA > Pay Bill'
+            },
+            airtel: {
+                title: 'Airtel Money',
+                businessNumber: '123456',
+                accountNumber: currentUser.phone,
+                instructions: 'Go to Airtel Money > Make Payment'
+            },
+            bank: {
+                title: 'Bank Transfer',
+                bankName: 'KCB Bank',
+                accountName: 'Premier Business Center',
+                accountNumber: '1234567890',
+                branch: 'CBD Branch',
+                instructions: 'Transfer to the account above and use your phone number as reference'
+            }
+        };
+
+        const details = paymentDetails[paymentMethod] || paymentDetails.mpesa;
+
+        // Display payment info
+        function displayPaymentInfo() {
+            const container = document.getElementById('paymentInfo');
+            let html = `<h3 style="margin-bottom: 15px;">${details.title}</h3>`;
+            
+            if (paymentMethod === 'bank') {
+                html += `
+                    <div class="detail-row">
+                        <span class="detail-label">Bank Name</span>
+                        <span class="detail-value">${details.bankName}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Account Name</span>
+                        <span class="detail-value">${details.accountName}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Account Number</span>
+                        <span class="detail-value">
+                            ${details.accountNumber}
+                            <button class="copy-btn" onclick="copyText('${details.accountNumber}')">Copy</button>
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Branch</span>
+                        <span class="detail-value">${details.branch}</span>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="detail-row">
+                        <span class="detail-label">Business Number</span>
+                        <span class="detail-value">
+                            ${details.businessNumber}
+                            <button class="copy-btn" onclick="copyText('${details.businessNumber}')">Copy</button>
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Account Number</span>
+                        <span class="detail-value">
+                            ${details.accountNumber}
+                            <button class="copy-btn" onclick="copyText('${details.accountNumber}')">Copy</button>
+                        </span>
+                    </div>
+                `;
+            }
+            
+            html += `<div class="detail-row" style="margin-top: 10px;">
+                        <span class="detail-label">Amount</span>
+                        <span class="detail-value">KES 350</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Instructions</span>
+                        <span class="detail-value">${details.instructions}</span>
+                    </div>`;
+            
+            container.innerHTML = html;
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text);
+            alert('Copied: ' + text);
+        }
+
+        function submitPayment() {
+            const transactionId = document.getElementById('transactionId').value.trim();
+            
+            if (!transactionId) {
+                alert('Please enter your transaction ID/reference');
+                return;
+            }
+
+            // Update user payment status
+            currentUser.paymentStatus = 'paid';
+            currentUser.paymentDate = new Date().toISOString();
+            currentUser.paymentMethod = paymentMethod.toUpperCase();
+            currentUser.transactionId = transactionId;
+            
+            // Save to localStorage
+            const users = JSON.parse(localStorage.getItem('premier_users') || '[]');
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                users[userIndex].paymentStatus = 'paid';
+                users[userIndex].paymentDate = new Date().toISOString();
+                users[userIndex].paymentMethod = paymentMethod.toUpperCase();
+                users[userIndex].transactionId = transactionId;
+                localStorage.setItem('premier_users', JSON.stringify(users));
+            }
+            localStorage.setItem('premier_current_user', JSON.stringify(currentUser));
+            
+            // Send to Google Sheets
+            sendToGoogleSheets();
+            
+            // Send SMS alert
+            sendSMSAlert();
+            
+            // Send confirmation email (simulated)
+            sendConfirmationEmail();
+            
+            // Generate receipt
+            generateReceipt(transactionId);
+            
+            // Show success message
+            alert('Payment confirmed! Thank you for registering with Premier Business Center.');
+        }
+
+        function sendToGoogleSheets() {
+            const paymentData = {
+                timestamp: new Date().toISOString(),
+                name: currentUser.name,
+                email: currentUser.email,
+                phone: currentUser.phone,
+                amount: 350,
+                status: 'paid',
+                method: paymentMethod.toUpperCase(),
+                transactionId: document.getElementById('transactionId').value,
+                reference: 'PBC-' + currentUser.id
+            };
+            
+            let payments = JSON.parse(localStorage.getItem('premier_payments') || '[]');
+            payments.push(paymentData);
+            localStorage.setItem('premier_payments', JSON.stringify(payments));
+            
+            console.log('Payment recorded to Google Sheets:', paymentData);
+            
+            // Google Apps Script integration (replace with your URL)
+            const GOOGLE_SCRIPT_URL = 'YOUR_GOOGLE_APPS_SCRIPT_URL';
+            
+            // Uncomment when you have the URL
+            /*
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify(paymentData)
+            });
+            */
+        }
+
+        function sendSMSAlert() {
+            // Simulate SMS to admin
+            const adminPhone = '0712345678'; // Your phone number
+            const message = `New Payment!\nName: ${currentUser.name}\nAmount: KES 350\nMethod: ${paymentMethod.toUpperCase()}\nRef: ${document.getElementById('transactionId').value}`;
+            
+            console.log('SMS Alert:', message);
+            alert(`SMS Alert sent to admin: ${message}`);
+        }
+
+        function sendConfirmationEmail() {
+            // Simulate email to customer
+            const subject = `Payment Confirmation - Premier Business Center`;
+            const body = `Dear ${currentUser.name},\n\nThank you for your payment of KES 350. Your registration is now complete!\n\nTransaction ID: ${document.getElementById('transactionId').value}\nPayment Method: ${paymentMethod.toUpperCase()}\nDate: ${new Date().toLocaleString()}\n\nWelcome to Premier Business Center!\n\nRegards,\nPremier Business Center Team`;
+            
+            // Open email client
+            window.open(`mailto:${currentUser.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
+        }
+
+        function generateReceipt(transactionId) {
+            const receiptDiv = document.getElementById('receipt');
+            receiptDiv.innerHTML = `
+                <h3><i class="fas fa-receipt"></i> Payment Receipt</h3>
+                <div class="detail-row">
+                    <span class="detail-label">Premier Business Center</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Receipt No:</span>
+                    <span class="detail-value">PBC-${Date.now()}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Date:</span>
+                    <span class="detail-value">${new Date().toLocaleString()}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Customer Name:</span>
+                    <span class="detail-value">${currentUser.name}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Email:</span>
+                    <span class="detail-value">${currentUser.email}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Phone:</span>
+                    <span class="detail-value">${currentUser.phone}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Amount Paid:</span>
+                    <span class="detail-value">KES 350</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Payment Method:</span>
+                    <span class="detail-value">${paymentMethod.toUpperCase()}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Transaction ID:</span>
+                    <span class="detail-value">${transactionId}</span>
+                </div>
+                <hr style="margin: 15px 0;">
+                <p style="text-align: center; font-size: 12px;">Thank you for your payment!</p>
+                <button class="print-btn" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print Receipt
+                </button>
+                <button class="print-btn" style="background: #28a745; margin-top: 10px;" onclick="redirectToDashboard()">
+                    <i class="fas fa-home"></i> Go to Dashboard
+                </button>
+            `;
+            receiptDiv.style.display = 'block';
+            
+            // Hide form
+            document.querySelector('.form-group').style.display = 'none';
+            document.querySelector('.submit-btn').style.display = 'none';
+        }
+
+        function redirectToDashboard() {
+            window.location.href = 'dashboard.html';
+        }
+
+        function goBack() {
+            window.location.href = 'dashboard.html';
+        }
+
+        // Initialize page
+        displayPaymentInfo();
+    </script>
+</body>
+</html>
